@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ADP Mini Project - Expense Tracker</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f4f6f8;
+            padding: 20px;
+            color: #333;
+        }
+
+        .container {
+            max-width: 650px;
+            margin: 0 auto;
+            background-color: #fff;
+            padding: 24px;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        h2 {
+            text-align: center;
+            color: #2c3e50;
+            margin-bottom: 20px;
+        }
+
+        /* Summary Section */
+        .summary {
+            display: flex;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+
+        .box {
+            flex: 1;
+            padding: 14px;
+            color: #fff;
+            border-radius: 6px;
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .box strong {
+            font-size: 1.2rem;
+        }
+
+        .bal { background-color: #2980b9; }
+        .inc { background-color: #27ae60; }
+        .exp { background-color: #c0392b; }
+
+        /* Form Section */
+        form {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        input, select, button {
+            padding: 10px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+
+        input {
+            flex: 1;
+            min-width: 140px;
+        }
+
+        button {
+            background-color: #2980b9;
+            color: #fff;
+            border: none;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+
+        button:hover {
+            background-color: #21618c;
+        }
+
+        /* Table Section */
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+        }
+
+        th, td {
+            padding: 10px;
+            border-bottom: 1px solid #ddd;
+            text-align: left;
+        }
+
+        th {
+            background-color: #f8f9fa;
+            color: #2c3e50;
+        }
+
+        .type-badge {
+            text-transform: capitalize;
+        }
+
+        .amount-income {
+            color: #27ae60;
+            font-weight: bold;
+        }
+
+        .amount-expense {
+            color: #c0392b;
+            font-weight: bold;
+        }
+
+        .del-btn {
+            background-color: #e74c3c;
+            padding: 5px 10px;
+            font-size: 12px;
+        }
+
+        .del-btn:hover {
+            background-color: #c0392b;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <header>
+            <h2>Personal Expense & Budget Tracker</h2>
+        </header>
+
+        <!-- Summary Cards -->
+        <section class="summary">
+            <div class="box bal">
+                <span>Balance</span>
+                <strong id="bal">₹0</strong>
+            </div>
+            <div class="box inc">
+                <span>Income</span>
+                <strong id="inc">₹0</strong>
+            </div>
+            <div class="box exp">
+                <span>Expense</span>
+                <strong id="exp">₹0</strong>
+            </div>
+        </section>
+
+        <!-- Transaction Form -->
+        <form id="transaction-form">
+            <input type="text" id="desc" placeholder="Description (e.g., Lunch)" required>
+            <input type="number" id="amt" placeholder="Amount (₹)" min="1" required>
+            <select id="type">
+                <option value="expense">Expense</option>
+                <option value="income">Income</option>
+            </select>
+            <button type="submit">Add</button>
+        </form>
+
+        <!-- Transaction History Table -->
+        <table>
+            <thead>
+                <tr>
+                    <th>Description</th>
+                    <th>Type</th>
+                    <th>Amount</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody id="transaction-list"></tbody>
+        </table>
+    </div>
+
+    <script>
+        // DOM Elements
+        const form = document.getElementById('transaction-form');
+        const descInput = document.getElementById('desc');
+        const amtInput = document.getElementById('amt');
+        const typeInput = document.getElementById('type');
+        const listEl = document.getElementById('transaction-list');
+        const balEl = document.getElementById('bal');
+        const incEl = document.getElementById('inc');
+        const expEl = document.getElementById('exp');
+
+        // State
+        let transactions = JSON.parse(localStorage.getItem('expenses')) || [];
+
+        // Save to LocalStorage
+        function saveTransactions() {
+            localStorage.setItem('expenses', JSON.stringify(transactions));
+        }
+
+        // Render UI
+        function render() {
+            listEl.innerHTML = '';
+            let totalIncome = 0;
+            let totalExpense = 0;
+
+            transactions.forEach((item, index) => {
+                if (item.type === 'income') {
+                    totalIncome += item.amt;
+                } else {
+                    totalExpense += item.amt;
+                }
+
+                const row = document.createElement('tr');
+
+                // Description Cell
+                const descCell = document.createElement('td');
+                descCell.textContent = item.desc;
+
+                // Type Cell
+                const typeCell = document.createElement('td');
+                typeCell.textContent = item.type;
+                typeCell.className = 'type-badge';
+
+                // Amount Cell
+                const amtCell = document.createElement('td');
+                amtCell.textContent = `₹${item.amt}`;
+                amtCell.className = item.type === 'income' ? 'amount-income' : 'amount-expense';
+
+                // Action Cell
+                const actionCell = document.createElement('td');
+                const delBtn = document.createElement('button');
+                delBtn.textContent = 'X';
+                delBtn.className = 'del-btn';
+                delBtn.addEventListener('click', () => deleteTransaction(index));
+                actionCell.appendChild(delBtn);
+
+                row.append(descCell, typeCell, amtCell, actionCell);
+                listEl.appendChild(row);
+            });
+
+            // Update Summary
+            balEl.textContent = `₹${totalIncome - totalExpense}`;
+            incEl.textContent = `₹${totalIncome}`;
+            expEl.textContent = `₹${totalExpense}`;
+
+            saveTransactions();
+        }
+
+        // Add Transaction
+        function addTransaction(event) {
+            event.preventDefault();
+
+            const newTransaction = {
+                desc: descInput.value.trim(),
+                amt: Number(amtInput.value),
+                type: typeInput.value
+            };
+
+            transactions.push(newTransaction);
+            form.reset();
+            render();
+        }
+
+        // Delete Transaction
+        function deleteTransaction(index) {
+            transactions.splice(index, 1);
+            render();
+        }
+
+        // Event Listeners & Initialization
+        form.addEventListener('submit', addTransaction);
+        render();
+    </script>
+
+</body>
+</html>
